@@ -37,7 +37,7 @@ Every rendered aircraft records exactly how it was matched. To see it: **right-c
 - A side-by-side comparison of every attribute above - what was requested vs. what the matched model has - with the score each contributed and whether it was decisive.
 - The other top-scoring candidates that were considered and why they didn't win.
 - A step-by-step trace of what was tried (explicit user override, exact install, scoring, configured default, ...).
-- A warning if the matched model's ICAO type was only ever guessed from its title, never confirmed.
+- A warning if the matched model's ICAO type was only ever guessed from its title, never confirmed - or, on MSFS2024, a specific note when a config-confirmed `icao_type_designator` wasn't a real ICAO code and JoinFS had to find the real one another way (its `icao_model` field, or a title guess) instead, explaining exactly what was declared and what was used.
 - A "Copy to clipboard" / "Export Debug Bundle..." option to share the full report (plus the underlying models/matching data files) when asking for help.
 
 ## Where matching happens
