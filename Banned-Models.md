@@ -1,14 +1,28 @@
 # Banned Models
 
-`bannedModels.txt` is a per-simulator, plain-text list of model titles/variations that JoinFS treats as **non-flyable** and excludes entirely from your installed-model set - they never appear in the Substitute dialog, can never be picked as a "Model Matching" default, and can never be what a friend's aircraft gets substituted to.
+`bannedModels.txt` is a per-simulator, plain-text list of model titles/variations that JoinFS excludes entirely from your installed-model set - they never appear in the Substitute dialog, can never be picked as a "Model Matching" default, and can never be what a friend's or AI aircraft gets substituted to.
+
+There are two quite different reasons you'd want to ban a model, covered below: it's genuinely **not flyable** (a scenery prop, not a real aircraft), or it's a real, flyable aircraft you simply don't want JoinFS *using as a substitute for other people's traffic* - most commonly because it's a heavy, complex payware aircraft you'd rather not have rendered dozens of times over for AI/multiplayer traffic.
+
+> **Important: banning a model only affects what JoinFS picks to represent *other* aircraft (AI or friends) in your sim - it never touches what you yourself can select and fly.** A banned aircraft is completely unaffected in the simulator's own aircraft selection menu; you can still fly it exactly as before. The ban list lives entirely inside JoinFS's own installed-model bookkeeping, not the simulator's.
 
 ## Why this exists
+
+### Non-flyable scenery/mission props
 
 Some aircraft add-ons - especially on MSFS - bundle extra `SimObjects` alongside the real, flyable aircraft: scenery props, mission-style objects, and static display liveries placed there so mission/scenery designers can spawn them. These are deliberately packaged as regular `AIRCRAFT`-type SimObjects, so JoinFS's normal model scan can't tell them apart from a real aircraft just by object type - and some even share the exact same `[GENERAL]` section (so the same `icao_type_designator`/class code/WTC) as the genuine aircraft they ship with, so those signals can't separate them either.
 
 Real examples that prompted this: `Airbus H145 Firetruck`, `Mercedes A45 Wrecked Front Right`, `TGV Train Full Orange`, `Forklift1`, `Crawler Crane 1`, plus several more `Airbus H145 <accessory>` props (construction barrier, camping/military tent, shipping container, injured human, fire static) and MSFS's own `..._STATIC_...` display-model convention (e.g. a real `747-8i` title paired with a `PASSENGER_STATIC_01` variation that's a non-flyable parked display copy).
 
 Without this list, a scan could add these as real candidate models - at best cluttering the Substitute dialog, at worst getting picked as a typerole default purely by scan order (`Firetruck` becoming the "default Rotorcraft", for instance).
+
+### Heavy/complex payware, for performance
+
+The second reason has nothing to do with whether a model is flyable - it's a real, high-quality aircraft you'd happily fly yourself, but its own complexity (custom systems, high-detail textures/models, heavy scripting) makes it expensive to render, and that cost multiplies with every AI/multiplayer aircraft using it at once. Study-level payware like **FSLabs**, **ToLiss**, or **Fenix** airliners are common examples: excellent to fly yourself, but not something you necessarily want standing in for a dozen AI/multiplayer contacts in a busy session.
+
+Banning these from being *used as a substitute* doesn't remove or disable them - it just tells JoinFS's matching algorithm never to pick them as a candidate for someone else's aircraft. **When the "ideal" match is banned, JoinFS doesn't leave the aircraft unrendered - the normal [Model Matching](Model-Matching) fallback chain kicks in exactly as it would if that model simply wasn't installed at all**, moving on to the next-best scoring candidate, then your configured typerole/class-code default, then the first installed model as a last resort. In practice, if you ban your installed Fenix A320 to keep it out of AI/multiplayer substitution, a friend flying a Fenix A320 will most likely end up rendered using a lighter installed alternative instead - for many MSFS users that's an installed [FSLTL](https://fslivetraffic.com/) generic livery, if you have that traffic pack installed, since it's specifically designed to be a lightweight, high-volume-friendly AI/multiplayer substitute.
+
+This is a purely personal performance/preference choice - there's nothing in the bundled, community-maintained ban list about this (payware titles vary too much to bundle safely), so any entries for this purpose are yours to add locally, as described below.
 
 ## Where it lives
 
@@ -72,12 +86,14 @@ Checking both title *and* variation is what lets JoinFS catch MSFS's `_STATIC_` 
 
 ## When it's applied
 
-The ban list is checked whenever a model is added to your installed-model set:
+**`bannedModels.txt` itself is only ever read once - when JoinFS starts up and connects to the simulator. It is *not* re-read when you run Scan For Models, or at any other point during a session.** If you add, remove, or edit an entry, that change has no effect until you close and restart JoinFS.
 
-- During a folder/SimConnect scan (**File ▸ Scan For Models ▸ Scan**, or automatically at connect if enabled) - banned models are skipped entirely and never become `Model` entries.
-- When JoinFS loads its cached `models - <Simulator Name>.txt` file at startup - so an edit you make to `bannedModels.txt` takes effect the next time JoinFS starts, even without running a fresh scan.
+Once loaded for the session, the (now-fixed) ban list is checked whenever a model is added to your installed-model set:
 
-Either way, a skipped model is logged as:
+- During a folder/SimConnect scan (**File ▸ Scan For Models ▸ Scan**, or automatically at connect if enabled) - banned models are skipped entirely and never become `Model` entries. Running a scan again in the same session re-applies the same in-memory list; it does not pick up file edits.
+- When JoinFS loads its cached `models - <Simulator Name>.txt` file at startup, right after the ban list itself is loaded - so a model already excluded by an edit you made before this restart is filtered out of the cache too, not just new scan results.
+
+A skipped model is logged as:
 
 ```text
 Model banned, excluded from scan: '<title>' / '<variation>'
@@ -105,6 +121,6 @@ means `Airbus H145 Firetruck` is the exact text to add as a ban entry - and per 
 
 ## Customizing it
 
-Since it's a plain local text file, you can freely add your own entries (e.g. an add-on's non-flyable prop that isn't in the bundled list yet) or remove ones you disagree with. Restart JoinFS (or run **Scan For Models** again) for changes to take effect. If you find a genuinely non-flyable model that should be banned upstream for everyone, consider contributing it to [`JoinFS/util/bannedModels.txt`](https://github.com/tuduce/JoinFS/blob/main/JoinFS/util/bannedModels.txt) on GitHub.
+Since it's a plain local text file, you can freely add your own entries - a non-flyable prop that isn't in the bundled list yet, or a heavy payware aircraft you'd rather keep out of AI/multiplayer substitution (see above) - or remove ones you disagree with. **Restart JoinFS for the change to take effect** (see "When it's applied" above - a rescan alone isn't enough). If you find a genuinely non-flyable model that should be banned upstream for everyone, consider contributing it to [`JoinFS/util/bannedModels.txt`](https://github.com/tuduce/JoinFS/blob/main/JoinFS/util/bannedModels.txt) on GitHub - but keep purely personal/performance-motivated entries (payware exclusions, etc.) local, since those aren't a good fit for the shared list.
 
 If you believe a real, flyable aircraft is being wrongly excluded, check the log for the `Model banned, excluded from scan` line to see exactly which ban entry matched, then remove or narrow that entry in your local file.
