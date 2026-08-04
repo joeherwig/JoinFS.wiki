@@ -11,7 +11,7 @@ The initial configuration process:
    - If you like, add your **SimBrief username** so your flight plan is loaded automatically every time you start JoinFS (see [Flight Plan & SimBrief Import](Flight-Plan-and-SimBrief) for details).
    - If JoinFS couldn't auto-detect your simulator folder, a folder picker also appears here — browse to it manually.
 4. Click **OK**.
-5. In the hub list, select (click to highlight) the public hub you want to join, right-click it, and choose **Join**.
+5. In the hub list, double click the public hub you want to join - or select (click to highlight) it, when selected, right-click it, and choose **Join**. If you want to run a peer-to-peer session you can just close that dialog and proceed with the p2p connection.
 
 ## Pages
 
