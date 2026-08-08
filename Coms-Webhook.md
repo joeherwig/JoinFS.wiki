@@ -43,7 +43,8 @@ Connect to `ws://<host>:<port>/ws/`. Whenever an aircraft's reported state chang
       "gear": 0, "flaps": 0.0,
       "lights": { "nav": 1, "beacon": 1, "landing": 0, "taxi": 0, "strobe": 1 },
       "engines": { "eng1Running": true, "eng2Running": true, "eng3Running": false, "eng4Running": false },
-      "rotorRpm": 0.0
+      "rotorRpm": 0.0,
+      "onGround": false
     }
   ]
 }
