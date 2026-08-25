@@ -34,8 +34,25 @@ Click the **Flight plan** button to open the dialog. All fields (callsign, type,
 To get rid of a SimBrief-sourced (or any) flight plan:
 
 1. Click the **Flight plan** button (`DEP ➜ DEST`) to open the dialog.
-2. Click **Clear** — this empties departure, destination, route, and remarks (callsign/type/rules are left alone, since those are normally sourced live from the simulator, not SimBrief).
+2. Click **Clear** — this empties departure, destination, route, and remarks, and re-fetches **callsign and aircraft type from the simulator**, discarding whatever was shown before (a manually-typed value, or one left over from a previous SimBrief import).
 3. Click **OK** to save and broadcast the now-empty plan.
+
+## Automatic refresh when you change aircraft ("next leg")
+
+Starting a new leg often means swapping to a different aircraft in the simulator - a different type entirely, or just a different registration/livery on the same airframe. Since your **callsign is what other pilots' clients use to pick a matching livery for you**, JoinFS treats this as the start of a new flight and reacts automatically, without you needing to open the Flight Plan dialog at all:
+
+- **What triggers it:** JoinFS compares the aircraft type and callsign/registration it last saw for your own aircraft against what the simulator currently reports. A change in *either* one - a different aircraft type, or just a different tail number/callsign on the same aircraft - counts as "a new aircraft" and triggers the refresh. A plain reconnect or respawn of the *same* aircraft with nothing changed does not.
+- **What happens when it triggers:** your callsign and aircraft type are re-derived from the simulator, the same way they are the very first time JoinFS connects - even overriding a callsign you'd manually typed for the previous leg. If **SimBrief auto-import** is enabled (Settings → SimBrief → Auto import), a fresh SimBrief fetch is triggered too, exactly like the one that already happens once when JoinFS starts up.
+- **Why a full reload rather than a partial update:** a genuinely different aircraft invalidates the same things a restart would - the callsign that livery-matching (yours, on other clients) is keyed on, and the aircraft type used for that matching. Refreshing only part of this would leave the flight plan in a mixed state (e.g. a new callsign broadcast against a stale type, or vice versa).
+
+### Recommendation for SimBrief users flying consecutive legs
+
+Because changing aircraft can itself trigger a SimBrief re-fetch (when auto-import is on), the fetch will pull whatever OFP is *currently* on your SimBrief dispatch at the moment you swap aircraft. To make sure it picks up the flight you actually intend:
+
+1. **Generate/file the new OFP on SimBrief first**, before touching anything in the simulator.
+2. **Then** load the new aircraft (or just change its callsign/registration) in the simulator.
+
+Doing it in the other order - swapping aircraft first, then generating the new OFP on SimBrief a moment later - risks the auto-fetch firing against your *previous* leg's still-current SimBrief dispatch, requiring a manual re-fetch (click the SimBrief button) once the new OFP is actually ready.
 
 ## Where this data ends up
 
