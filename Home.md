@@ -11,7 +11,7 @@ The initial configuration process:
    - If you like, add your **SimBrief username** so your flight plan is loaded automatically every time you start JoinFS (see [Flight Plan & SimBrief Import](Flight-Plan-and-SimBrief) for details).
    - If JoinFS couldn't auto-detect your simulator folder, a folder picker also appears here — browse to it manually.
 4. Click **OK**.
-5. In the hub list, double click the public hub you want to join - or select (click to highlight) it, when selected, right-click it, and choose **Join**. If you want to run a peer-to-peer session you can just close that dialog and proceed with the p2p connection.
+5. In the hub list, double click the public hub you want to join - or select (click to highlight) it, when selected, right-click it, and choose **Join**. If you want to run a peer-to-peer session you can just close that dialog and proceed with the p2p connection. If the hub list stays empty, see [Troubleshooting - Public Hub List](Troubleshooting-Public-Hub-List).
 
 ## Pages
 
@@ -19,3 +19,5 @@ The initial configuration process:
 - [Coms Webhook & WebSocket Feed](Coms-Webhook) — broadcasting live aircraft telemetry over WebSocket and notifying a webhook on COM1/COM2 changes (e.g. for TeamSpeak/Discord channel switching), the command-line flags that enable it, and the JSON payload shapes.
 - [Helicopters/Aircraft Sinking Through Elevated Platforms](Elevated-Platform-Landing) — why aircraft on rooftop helipads, ship decks, or other elevated platforms can appear to sink through them for other pilots, what "Elevation Correction" does, and the elevated-platform recognition flags that fix it.
 - [Flight Plan & SimBrief Import](Flight-Plan-and-SimBrief) — the main-screen flight-plan/SimBrief buttons, saving your SimBrief username once and getting an automatic fetch on every startup, editing/clearing a flight plan by hand, and how it feeds EuroScope and the map popup.
+- [System Requirements](System-Requirements) — supported Windows versions, the required .NET 8 Desktop Runtime, per-simulator build and SimConnect notes, and the full list of network endpoints, ports and DNS names JoinFS needs (including UDP 6112 for hub discovery).
+- [Public Hub List Troubleshooting](Public-Hub-List-Troubleshooting) — why the hub list can come up empty and a step-by-step diagnosis (DNS, HTTPS, outbound UDP, Windows Firewall, security suites, VPN/router, proxy, stale cache), with checks you can run independently of JoinFS.
