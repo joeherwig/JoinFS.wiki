@@ -1,4 +1,4 @@
-# Public Hub List Troubleshooting
+# Troubleshooting - Public Hub List
 
 If JoinFS installed and starts fine but the **hub list is always empty** (the *Hubs* window shows
 nothing, or only hubs you added by hand), this page finds the blockage. Most steps can be checked
@@ -13,12 +13,11 @@ JoinFS is peer-to-peer; there is no central hub server.
 
 1. **At startup** JoinFS downloads a **seed list** over HTTPS — a short plain-text list of hub IP
    addresses. It is fetched through the **jsDelivr CDN** (`cdn.jsdelivr.net`), trying the main
-   repository first and then the `joeherwig/JoinFS` fork, with a Google Drive copy as a last resort:
+   repository first and then the `joeherwig/JoinFS` fork:
    - <https://cdn.jsdelivr.net/gh/tuduce/JoinFS@main/JoinFS/util/seedhubs.txt>
    - <https://cdn.jsdelivr.net/gh/joeherwig/JoinFS@main/JoinFS/util/seedhubs.txt>
-   - `https://drive.google.com/uc?export=download&id=0Byn9605PQfMecnhwdUtITi1yYlk`
 
-   If all of them fail, JoinFS starts with no seeds.
+   If both fail, JoinFS starts with no seeds.
 2. It opens a **UDP socket on port 6112** (default) and sends a status request to each seed hub.
 3. Each hub replies over UDP with its details (name, users, aircraft, event, VOIP…), and
    periodically also sends a **list of other hubs it knows about**. The list grows from there by
@@ -241,8 +240,8 @@ notepad "$env:LOCALAPPDATA\JoinFS\log-6112.txt"
 
 | Log text | Meaning |
 |---|---|
-| `Downloaded JoinFS/util/seedhubs.txt from https://cdn.jsdelivr.net/…` | HTTPS + DNS to the CDN work and the seed list was retrieved. The URL shows which source answered (main repo, fork, or Google Drive). |
-| `Could not download JoinFS/util/seedhubs.txt from any source:` followed by one line per URL with the error | Every mirror **and** the Google Drive fallback failed — the reasons (name resolution, timeout, TLS, proxy 407) are listed. Go to Step 3/4. |
+| `Downloaded JoinFS/util/seedhubs.txt from https://cdn.jsdelivr.net/…` | HTTPS + DNS to the CDN work and the seed list was retrieved. The URL shows which source answered (main repo or fork). |
+| `Could not download JoinFS/util/seedhubs.txt from any source:` followed by one line per URL with the error | Both CDN mirrors failed — the reasons (name resolution, timeout, TLS, proxy 407) are listed. Go to Step 3/4. |
 | `Error downloading IP address …` | The public-IP lookup (`checkip.amazonaws.com`) failed; often appears alongside a genuine connectivity problem. |
 | `Loaded N hub(s)` | Hubs read from the `hubs.dat` cache at startup. |
 | `Saved N hub(s)` | Hubs currently known and written back — `N > 0` means discovery works. |
@@ -263,7 +262,7 @@ Post on the JoinFS support channel with:
 
 | Direction | Protocol | Port | Remote | For |
 |---|---|---|---|---|
-| Outbound | TCP | 443 | `cdn.jsdelivr.net`, `drive.google.com`, `checkip.amazonaws.com`, `ipinfo.io` | seed list, ban list, model/add-on data, public-IP lookup |
+| Outbound | TCP | 443 | `cdn.jsdelivr.net`, `checkip.amazonaws.com`, `ipinfo.io` | seed list, ban list, model/add-on data, public-IP lookup |
 | Outbound | UDP | 6112 | any | hub discovery + all session traffic |
 | Inbound | UDP | 6112 (local) | any | hub gossip replies; hosting a session |
 | Outbound | UDP | 53 | your DNS server | name resolution |

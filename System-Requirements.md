@@ -29,15 +29,13 @@ querying them over UDP.
 
 All of the data files JoinFS keeps up to date from its GitHub repository (seed hubs, ban list,
 model/type classifiers, add-on lists, banned-model list) are fetched through the **jsDelivr CDN**
-(`cdn.jsdelivr.net`) — first from the main repository, then from the `joeherwig/JoinFS` fork, and
-for the seed hub list and ban list a Google Drive copy as a last resort.
+(`cdn.jsdelivr.net`) — first from the main repository, then from the `joeherwig/JoinFS` fork.
 
 ### Outbound connections JoinFS needs
 
 | Purpose | Protocol / port | Destination |
 |---|---|---|
 | Seed hub list, ban list, model/add-on data files | TCP 443 (HTTPS) | `cdn.jsdelivr.net` |
-| Seed hub list / ban list last-resort fallback | TCP 443 (HTTPS) | `drive.google.com` / `*.googleusercontent.com` |
 | Public-IP lookup | TCP 443 (HTTPS) | `checkip.amazonaws.com`, fallback `ipinfo.io` |
 | **Hub discovery and all session traffic** | **UDP 6112** outbound, to arbitrary internet hosts | the seed hubs and every hub/peer they report |
 | SimBrief import (optional) | TCP 443 (HTTPS) | `www.simbrief.com` |
@@ -82,4 +80,4 @@ therefore succeed while JoinFS fails if the browser has its own DoH or proxy con
 ---
 
 If your installation is fine but the hub list stays empty, work through
-[Public Hub List Troubleshooting](Public-Hub-List-Troubleshooting).
+[Troubleshooting - Public Hub List](Troubleshooting-Public-Hub-List).
