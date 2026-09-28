@@ -16,20 +16,86 @@ Concretely, matching only ever sees:
 
 ### Attributes used for matching
 
-The scorer (see below) weighs all of the following together - a candidate model doesn't need to match on all of them, or even on the "obvious" one, to win:
+The scorer (see below) weighs all of the following together and adds up the points - a candidate
+model doesn't need to match on all of them, or even on the "obvious" one, to win. The weight is
+how many points a full match on that attribute is worth (as of this JoinFS version - see the note
+below the table):
 
-| Attribute | Source | Notes |
-|---|---|---|
-| ICAO type designator (e.g. `A20N`) | Aircraft/livery config, or a live-confirmed read, or (last resort) guessed from the title | Strongest signal when present and correct |
-| Doc8643 class code (e.g. `L2P`, `H1T`) | Derived from the ICAO type designator via a bundled reference table, or confirmed directly from the aircraft/livery config or live simulator data | Encodes platform + engine count + engine type in one code |
-| Wake turbulence category (WTC) | Same sources as class code | e.g. `L`/`M`/`H`/`J` |
-| Engine count / engine type | Encoded in the class code above | Not a separate reported field |
-| ICAO airline operator code (e.g. `DLH`) | Aircraft/livery config, or live ATC data (validated against a known-airline list) | Only meaningful for airline liveries |
-| Registration / tail number | Your own configuration (sim-configured or SimBrief), matched against the *candidate* model's own baked-in registration | Exact match strongly preferred over a substring match |
-| Typerole (Airliner, Rotorcraft, SingleProp, ...) | Derived from class code where possible, otherwise a coarse title-text classification | Weakest standalone signal, mainly useful as a tie-breaker |
-| Livery/variation name, title | Self-reported | Weakest signals - word-overlap and prefix-matching only, used when nothing stronger is available |
+| Attribute | Weight | Source | Why this weight |
+|---|---|---|---|
+| ICAO type designator (e.g. `A20N`) | **200** confirmed, **40** if only guessed from the title | Aircraft/livery config, a live-confirmed read, or (last resort) guessed from the title | The strongest possible signal - it names the exact aircraft type. Downweighted to a fifth of its value when it's only a title guess, since a guess is materially less trustworthy than a real tag. |
+| ICAO airline operator code (e.g. `DLH`) | **100** confirmed, **20** if guessed | Aircraft/livery config, or live ATC data (validated against a known-airline list) | Strong for airline liveries specifically - meaningless for GA aircraft, where it simply contributes nothing either way. |
+| Doc8643 class code (e.g. `L2P`, `H1T`) | up to **100** (60 for the code, +20 if engine count matches, +20 if engine type matches) | Derived from the ICAO type designator via a bundled reference table, or confirmed directly from config/live data | Encodes platform + engine count + engine type in one code, so partial credit rewards a "close" candidate (same platform, different engine count) over a totally unrelated one. Deliberately **not** downweighted even when the type was only guessed - once a guess has identified a real Doc8643 designator, its class code is a deterministic fact, not a second guess. |
+| Wake turbulence category (WTC), e.g. `L`/`M`/`H`/`J` | **40** flat | Same sources as class code | Same "not a second guess" reasoning as class code, so it isn't downweighted either. On its own it's coarse (see the CJ4/737 example below), but it's a cheap extra signal alongside class code. |
+| Typerole (Airliner, Rotorcraft, SingleProp, ...) | **+15** if it matches; **−240** if it doesn't *and* there's no exact ICAO type match | Derived from class code where possible, otherwise a coarse title-text classification | The one attribute that acts almost like a hard filter rather than a soft score: a wrong typerole is real evidence of a wrong-sized aircraft, so its penalty is set to exactly cancel out the three biggest "coincidental" signals (airline + class code + WTC = 100+100+40 = 240) combined - see the CJ4/737 example below. |
+| Registration / tail number | **15** for an exact match, **5** for a title/variation substring match | Your own configuration (sim-configured or SimBrief), matched against the *candidate* model's own data | Deliberately low - you can change your tail number mid-flight, so this should only ever break a tie between candidates that already agree on type/airline, never decide a match by itself. |
+| Livery/variation name, title | **8 per shared word** (3+ letters), capped at **40** | Self-reported | The weakest signal - free text, so it's a last resort when nothing stronger is available. Every shared word counts, not just a leading prefix: a remote titled "XCub Kenmore Livery" against an installed "XCub Passengers Large Wheels (Kenmore)" credits both "XCub" and "Kenmore" (16 points), not just the first. |
 
-A candidate installed model is scored on every one of these independently and the highest-scoring one wins (above a minimum threshold - otherwise JoinFS falls back to a configured default, or the first installed model, or nothing). This means, for example, a Diamond DA62 can win over a Douglas DC-3 for a Beechcraft Baron request purely because it shares the Baron's class code *and* wake turbulence category, even though none of them share an ICAO type designator.
+A candidate must clear a minimum total of **20 points** after everything above is added up, or
+JoinFS treats the match as too weak to trust and falls back to a configured default model instead
+(see "Matching tiers, in order" below). These are exact constants as of this JoinFS version,
+included here so the *reasoning* below makes sense - they could be retuned in a future release.
+**Explain Match** (see below) always shows the real, live score for a specific aircraft, so treat
+it as the authoritative source and this table as the mental model.
+
+### Why some aircraft match well and others don't - worked examples
+
+The table above only becomes useful once you see it decide a real case. These three are the exact
+scenarios that shaped the current weights - each one is a bug that used to produce a wrong (or
+missed) match, and the fix is visible directly in the arithmetic:
+
+**1. Class code + WTC beating a same-class candidate with the wrong WTC.** A Beechcraft Baron
+(class code `L2P`, WTC `L`) is requested. Two installed candidates, neither an exact type match:
+
+| Candidate | Class code | WTC | Total |
+|---|---|---|---|
+| Diamond DA62 (`L2P`/`L`) | +100 (exact) | +40 (exact) | **140** |
+| Douglas DC-3 (`L2P`/`M`) | +100 (exact) | +0 (wrong) | **100** |
+
+The DA62 wins even though *neither* candidate shares the Baron's actual ICAO type - matching on
+class code **and** WTC together outweighs a same-class candidate that only gets the class code
+right.
+
+**2. A correct title guess not losing to a coincidence.** A CubCrafters XCub or NXCub is requested;
+these coined product names don't resolve from JoinFS's general title-parsing rule, but a dedicated
+exception for them does, guessing ICAO type `CC19` from the title text, which maps to class code
+`L1P`. Two installed candidates:
+
+| Candidate | ICAO type | Class code | Total |
+|---|---|---|---|
+| The actual XCub/NXCub model (its own type also only guessed, as `CC19`) | +40 (guessed) | +100 (not downweighted) | **140** |
+| Cirrus SR22 (real type `SR22` - no match; class code happens to also be `L1P`) | +0 (no match) | +100 (exact, coincidence) | **100** |
+
+The XCub/NXCub candidate wins by 40 points. If class code *were* downweighted the same way ICAO
+type is (an earlier design this fixed), it would instead score 40 + 20 = 60 - **losing** to the
+Cirrus's coincidental 100, and JoinFS would substitute the wrong aircraft entirely.
+
+**3. The typerole veto stopping a wrong-size substitute.** A Cessna Citation CJ4 (a light business
+jet) is requested, and the only installed candidate that shares anything with it is an airline's
+Boeing 737 - the same class code and WTC (`L2J`/`M`), and painted in the same airline's livery.
+This isn't as unlikely as it sounds: class code only encodes platform + engine count + engine
+type, not size, so *any* twin-engine jet is `L2J` regardless of whether it seats 8 or 200; and
+WTC's "Medium" band alone spans roughly 7,000-136,000 kg, wide enough to swallow both a CJ4
+(~7,850 kg) and a 737-800 (~79,000 kg). Class code and WTC simply can't tell these two apart:
+
+| Candidate | Airline | Class code | WTC | Typerole | Total |
+|---|---|---|---|---|---|
+| Boeing 737 (wrong size, coincidentally matches 3 signals) | +100 | +100 | +40 | **−240** (mismatch) | **0** |
+
+Without the typerole veto this candidate would score 240 and win outright, substituting an
+airliner for a business jet. With it, the total drops to 0 - below the 20-point minimum - so
+JoinFS falls through to the configured Default instead of forcing a wrong-sized guess.
+
+```mermaid
+flowchart TD
+    A["Remote aircraft reports: title, ICAO type,<br/>class code, WTC, airline code,<br/>registration, typerole"] --> B{"Exact title match<br/>among installed models?"}
+    B -- yes --> W1["Use it directly (Original)"]
+    B -- no --> C["Score every installed model<br/>that shares at least one of:<br/>ICAO type, class code, category, typerole"]
+    C --> D["Add up all matching attributes'<br/>weighted points per candidate"]
+    D --> E{"Highest score ≥ 20?"}
+    E -- yes --> W2["Highest-scoring candidate wins"]
+    E -- no --> F["Fall back to your configured<br/>Default model for this typerole"]
+```
 
 ### The Explain Match dialog
 
@@ -62,7 +128,7 @@ If nothing above matches at all, JoinFS falls back to the first installed model 
 
 1. **Substitute** — an explicit user-defined title→model override (`matches[title]`). Always wins outright - this is a deliberate user instruction, never overridden by scoring.
 2. **Original** — `GetModel(title, livery)`: an exact string match against the currently scanned `models` list. This is the common case when the exact livery is installed.
-3. **Scoring** — a single unified pass across every installed model sharing the requested ICAO type, class code, loose platform+engine category, or typerole with the remote aircraft. Each candidate is scored on every attribute in the table above (weighted - ICAO type and class code/WTC contribute the most, livery/title text the least), and the highest-scoring candidate above a minimum threshold wins. A model whose class code was only ever *guessed* (not confirmed) contributes less to its own score than a confirmed one, so a confident real match isn't beaten by a coincidental guess.
+3. **Scoring** — a single unified pass across every installed model sharing the requested ICAO type, class code, loose platform+engine category, or typerole with the remote aircraft. Each candidate is scored on every attribute in the table above (weighted - ICAO type and airline contribute the most when confirmed, livery/title text the least), and the highest-scoring candidate above a minimum threshold wins. An ICAO type that was only ever *guessed* from the title (not confirmed) contributes less to its own score than a confirmed one - but the class code/WTC that guess implies still count in full, since a guessed-but-real Doc8643 designator's class code is a deterministic fact, not a second guess (see the "XCub" worked example above).
 4. **Default** — a configured default model for the requested typerole (optionally narrowed to a specific class code + WTC combination, if you've configured one and it's a better fit) is used when nothing scored highly enough above.
 5. **Last resort** — the first model in the installed list, or nothing.
 
