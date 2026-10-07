@@ -2,6 +2,8 @@
 
 JoinFS has to turn "the aircraft/livery the other pilot (or a recording) is using" into "a model I can actually ask the simulator to create". This page documents the matching algorithm in `Substitution.cs` (`Match()`), what data feeds it, its fundamental limitations, and a known pitfall around duplicate/redundant model scan folders that can make a perfectly-installed livery fail to render.
 
+> **Newer JoinFS versions use the [smart matcher](Model-Matching-Smart) by default** (it also compares size, weight, speed, engines and manufacturer, and lets you add your own aircraft in `aircraft-specs.user.json`). This page describes the classic scoring, which is what you get with the command line parameter `--classicmatching` and which the smart matcher still builds on.
+
 For how *your own* simulator specifically reports your aircraft, and how *your* JoinFS build resolves what your friends report, see the per-simulator pages linked at the bottom of this page.
 
 ## What matching can and can't know
