@@ -174,6 +174,8 @@ If you point one of these additional folders at the Addon Linker's **raw storage
 
 When an aircraft shows up red / never renders:
 
+(Background on the colours and the automatic retry: [Aircraft List Colours](Aircraft-List-Colours).)
+
 1. Check the JoinFS log for `ERROR - Failed to inject aircraft` / `ERROR - Failed to inject object` and note the `Sub` model it tried to use.
 2. If `Sub` is exactly the aircraft you thought you removed: it's probably still on disk somewhere JoinFS scans (or in the persisted models cache). Confirm on disk, then re-run *Scan For Models*.
 3. If it's genuinely gone from disk and the log shows a **different**, substituted `Sub` model: matching worked as intended (a scored substitution or configured default) — if it still fails to inject, that substituted model itself may be broken/uninstallable.
